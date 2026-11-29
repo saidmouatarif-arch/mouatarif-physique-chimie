@@ -452,7 +452,85 @@ document.addEventListener("DOMContentLoaded", function () {
         return;
       }
 
-      afficherAbsences();
+      afficherAbsences();// ===============================
+// GESTION DES DEVOIRS
+// ===============================
+
+let devoirs = JSON.parse(
+  localStorage.getItem("mouatarif_devoirs") || "[]"
+);
+
+const titreDevoir = document.getElementById("titreDevoir");
+const classeDevoir = document.getElementById("classeDevoir");
+const dateDevoir = document.getElementById("dateDevoir");
+const noteMaxDevoir = document.getElementById("noteMaxDevoir");
+const observationDevoir = document.getElementById("observationDevoir");
+const ajouterDevoir = document.getElementById("ajouterDevoir");
+const listeDevoirs = document.getElementById("listeDevoirs");
+
+function afficherDevoirs() {
+  if (!listeDevoirs) return;
+
+  listeDevoirs.innerHTML = "";
+
+  devoirs.forEach((devoir) => {
+    const ligne = document.createElement("tr");
+
+    [
+      devoir.titre,
+      devoir.classe,
+      devoir.date,
+      devoir.noteMax + "/20",
+      devoir.observation
+    ].forEach(texte => {
+      const cellule = document.createElement("td");
+      cellule.textContent = texte || "-";
+      ligne.appendChild(cellule);
+    });
+
+    listeDevoirs.appendChild(ligne);
+  });
+}
+
+if (ajouterDevoir) {
+  ajouterDevoir.addEventListener("click", function () {
+    const titre = titreDevoir.value.trim();
+    const classe = classeDevoir.value;
+    const date = dateDevoir.value;
+    const noteMax = Number(noteMaxDevoir.value);
+    const observation = observationDevoir.value.trim();
+
+    if (!titre || !classe || !date || !noteMax || noteMax < 1) {
+      alert("Veuillez remplir les champs obligatoires.");
+      return;
+    }
+
+    devoirs.push({
+      titre,
+      classe,
+      date,
+      noteMax,
+      observation
+    });
+
+    localStorage.setItem(
+      "mouatarif_devoirs",
+      JSON.stringify(devoirs)
+    );
+
+    afficherDevoirs();
+
+    titreDevoir.value = "";
+    classeDevoir.value = "";
+    dateDevoir.value = "";
+    noteMaxDevoir.value = "20";
+    observationDevoir.value = "";
+
+    alert("Devoir enregistré avec succès !");
+  });
+}
+
+afficherDevoirs();
       mettreAJourStatistiques();
 
       dureeAbsenceInput.value = "";
