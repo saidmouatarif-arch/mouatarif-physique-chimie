@@ -147,7 +147,44 @@ document.addEventListener("DOMContentLoaded", function () {
     });
   }
 
-  function afficherNotes() {
+  function 
+function afficherNotes() {
+  listeNotes.innerHTML = "";
+
+  notes.forEach((note, index) => {
+    const ligne = document.createElement("tr");
+
+    [note.eleve, note.matiere, note.valeur + "/20"].forEach(texte => {
+      const cellule = document.createElement("td");
+      cellule.textContent = texte;
+      ligne.appendChild(cellule);
+    });
+
+    const action = document.createElement("td");
+    const supprimer = document.createElement("button");
+
+    supprimer.textContent = "Supprimer";
+    supprimer.className = "btn";
+    supprimer.style.background = "#d9534f";
+    supprimer.style.color = "white";
+
+    supprimer.addEventListener("click", function () {
+      if (confirm("Voulez-vous supprimer cette note ?")) {
+        notes.splice(index, 1);
+        localStorage.setItem(
+          "mouatarif_notes",
+          JSON.stringify(notes)
+        );
+        afficherNotes();
+      }
+    });
+
+    action.appendChild(supprimer);
+    ligne.appendChild(action);
+    listeNotes.appendChild(ligne);
+  });
+}
+ {
     listeNotes.innerHTML = "";
 
     notes.forEach(note => {
