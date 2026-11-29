@@ -1,29 +1,63 @@
 
 document.addEventListener("DOMContentLoaded", function () {
 
+  // ==========================================
+  // FONCTION DE LECTURE DU STOCKAGE
+  // ==========================================
+
+  function lireStockage(cle) {
+    try {
+      return JSON.parse(localStorage.getItem(cle) || "[]");
+    } catch (erreur) {
+      return [];
+    }
+  }
+
+  // ==========================================
+  // 1. GESTION DES ELEVES
+  // ==========================================
+
   const nomInput = document.getElementById("nomEleve");
   const prenomInput = document.getElementById("prenomEleve");
   const classeInput = document.getElementById("classeEleve");
   const boutonAjouter = document.getElementById("ajouterEleve");
   const listeEleves = document.getElementById("listeEleves");
-const dateNaissanceInput = document.getElementById("dateNaissance");
-const parentInput = document.getElementById("parentEleve");
-const telephoneInput = document.getElementById("telephoneParent");
-const adresseInput = document.getElementById("adresseEleve");
-const observationsInput = document.getElementById("observationsEleve");
-  let eleves = JSON.parse(
-    localStorage.getItem("mouatarif_eleves") || "[]"
-  );
+
+  const dateNaissanceInput = document.getElementById("dateNaissance");
+  const parentInput = document.getElementById("parentEleve");
+  const telephoneInput = document.getElementById("telephoneParent");
+  const adresseInput = document.getElementById("adresseEleve");
+  const observationsInput = document.getElementById("observationsEleve");
+
+  let eleves = lireStockage("mouatarif_eleves");
+
+  function sauvegarderEleves() {
+    localStorage.setItem(
+      "mouatarif_eleves",
+      JSON.stringify(eleves)
+    );
+
+    afficherEleves();
+    actualiserListesEleves();
+  }
 
   function afficherEleves() {
+
+    if (!listeEleves) return;
+
     listeEleves.innerHTML = "";
 
     eleves.forEach((eleve, index) => {
+
       const ligne = document.createElement("tr");
 
-      [eleve.nom, eleve.prenom, eleve.classe].forEach(texte => {
+      [
+        eleve.nom,
+        eleve.prenom,
+        eleve.classe
+      ].forEach(texte => {
         const cellule = document.createElement("td");
-        cellule.textContent = texte;
+        cellule.textContent = texte || "";
         ligne.appendChild(cellule);
       });
 
@@ -36,241 +70,254 @@ const observationsInput = document.getElementById("observationsEleve");
       supprimer.style.color = "white";
 
       supprimer.addEventListener("click", function () {
+
         if (confirm("Voulez-vous supprimer cet élève ?")) {
+
           eleves.splice(index, 1);
+
           sauvegarderEleves();
         }
       });
 
       action.appendChild(supprimer);
       ligne.appendChild(action);
+
       listeEleves.appendChild(ligne);
     });
 
     mettreAJourStatistiques();
   }
 
-  function sauvegarderEleves() {
-    localStorage.setItem(
-      "mouatarif_eleves",
-      JSON.stringify(eleves)
-    );
-    afficherEleves();
-  }
-
   function mettreAJourStatistiques() {
+
     const cartes = document.querySelectorAll(".cards .card");
 
     if (cartes.length >= 2) {
+
       const nombreClasses = new Set(
         eleves.map(eleve => eleve.classe)
       ).size;
 
-      cartes[0].querySelector("h2").textContent = eleves.length;
-      cartes[1].querySelector("h2").textContent = nombreClasses;
+      const nombreEleves = cartes[0].querySelector("h2");
+      const nombreClassesElement = cartes[1].querySelector("h2");
+
+      if (nombreEleves) {
+        nombreEleves.textContent = eleves.length;
+      }
+
+      if (nombreClassesElement) {
+        nombreClassesElement.textContent = nombreClasses;
+      }
     }
   }
 
   if (boutonAjouter) {
+
     boutonAjouter.addEventListener("click", function () {
-      const nom = nomInput.value.trim();
-      const prenom = prenomInput.value.trim();
-      const classe = classeInput.value;
+
+      const nom = nomInput ? nomInput.value.trim() : "";
+      const prenom = prenomInput ? prenomInput.value.trim() : "";
+      const classe = classeInput ? classeInput.value : "";
 
       if (!nom || !prenom || !classe) {
-        alert("Veuillez remplir tous les champs.");
+        alert("Veuillez remplir le nom, le prénom et la classe.");
         return;
       }
 
-const dateNaissance = dateNaissanceInput.value;
-const parent = parentInput.value.trim();
-const telephone = telephoneInput.value.trim();
-const adresse = adresseInput.value.trim();
-const observations = observationsInput.value.trim();
+      const nouvelEleve = {
+        nom: nom,
+        prenom: prenom,
+        classe: classe,
+        dateNaissance: dateNaissanceInput ? dateNaissanceInput.value : "",
+        parent: parentInput ? parentInput.value.trim() : "",
+        telephone: telephoneInput ? telephoneInput.value.trim() : "",
+        adresse: adresseInput ? adresseInput.value.trim() : "",
+        observations: observationsInput ? observationsInput.value.trim() : ""
+      };
 
-eleves.push({
-  nom,
-  prenom,
-  classe,
-  dateNaissance,
-  parent,
-  telephone,
-  adresse,
-  observations
-});
+      eleves.push(nouvelEleve);
 
       sauvegarderEleves();
 
-nomInput.value = "";
-prenomInput.value = "";
-classeInput.value = "";
-dateNaissanceInput.value = "";
-parentInput.value = "";
-telephoneInput.value = "";
-adresseInput.value = "";
-observationsInput.value = "";
+      nomInput.value = "";
+      prenomInput.value = "";
+      classeInput.value = "";
+
+      if (dateNaissanceInput) dateNaissanceInput.value = "";
+      if (parentInput) parentInput.value = "";
+      if (telephoneInput) telephoneInput.value = "";
+      if (adresseInput) adresseInput.value = "";
+      if (observationsInput) observationsInput.value = "";
 
       alert("Élève ajouté avec succès !");
     });
   }
 
-  afficherEleves();
+  // ==========================================
+  // 2. ACTUALISATION DES LISTES D'ELEVES
+  // ==========================================
 
-});
+  function remplirListe(selecteur) {
 
-document.addEventListener("DOMContentLoaded", function () {
+    if (!selecteur) return;
 
-  const selectEleve = document.getElementById("eleveNote");
+    selecteur.innerHTML =
+      '<option value="">Choisir un élève</option>';
+
+    eleves.forEach((eleve, index) => {
+
+      const option = document.createElement("option");
+
+      option.value = index;
+      option.textContent =
+        eleve.nom + " " + eleve.prenom + " - " + eleve.classe;
+
+      selecteur.appendChild(option);
+    });
+  }
+
+  function actualiserListesEleves() {
+
+    remplirListe(document.getElementById("eleveNote"));
+    remplirListe(document.getElementById("eleveRemarque"));
+    remplirListe(document.getElementById("eleveAbsence"));
+  }
+
+  // ==========================================
+  // 3. GESTION DES NOTES
+  // ==========================================
+
+  const selectEleveNote = document.getElementById("eleveNote");
   const selectMatiere = document.getElementById("matiereNote");
   const inputNote = document.getElementById("noteEleve");
   const boutonNote = document.getElementById("ajouterNote");
   const listeNotes = document.getElementById("listeNotes");
 
-  if (!selectEleve || !boutonNote) return;
+  let notes = lireStockage("mouatarif_notes");
 
-  let eleves = JSON.parse(
-    localStorage.getItem("mouatarif_eleves") || "[]"
-  );
+  function sauvegarderNotes() {
 
-  let notes = JSON.parse(
-    localStorage.getItem("mouatarif_notes") || "[]"
-  );
+    localStorage.setItem(
+      "mouatarif_notes",
+      JSON.stringify(notes)
+    );
 
-  function afficherListeEleves() {
-    selectEleve.innerHTML = '<option value="">Choisir un élève</option>';
-
-    eleves.forEach((eleve, index) => {
-      const option = document.createElement("option");
-      option.value = index;
-      option.textContent = eleve.nom + " " + eleve.prenom + " - " + eleve.classe;
-      selectEleve.appendChild(option);
-    });
+    afficherNotes();
   }
 
-  function 
-function afficherNotes() {
-  listeNotes.innerHTML = "";
+  function afficherNotes() {
 
-  notes.forEach((note, index) => {
-    const ligne = document.createElement("tr");
+    if (!listeNotes) return;
 
-    [note.eleve, note.matiere, note.valeur + "/20"].forEach(texte => {
-      const cellule = document.createElement("td");
-      cellule.textContent = texte;
-      ligne.appendChild(cellule);
-    });
-
-    const action = document.createElement("td");
-    const supprimer = document.createElement("button");
-
-    supprimer.textContent = "Supprimer";
-    supprimer.className = "btn";
-    supprimer.style.background = "#d9534f";
-    supprimer.style.color = "white";
-
-    supprimer.addEventListener("click", function () {
-      if (confirm("Voulez-vous supprimer cette note ?")) {
-        notes.splice(index, 1);
-        localStorage.setItem(
-          "mouatarif_notes",
-          JSON.stringify(notes)
-        );
-        afficherNotes();
-      }
-    });
-
-    action.appendChild(supprimer);
-    ligne.appendChild(action);
-    listeNotes.appendChild(ligne);
-  });
-}
- {
     listeNotes.innerHTML = "";
 
-    notes.forEach(note => {
+    notes.forEach((note, index) => {
+
       const ligne = document.createElement("tr");
 
-      [note.eleve, note.matiere, note.valeur + "/20"].forEach(texte => {
+      [
+        note.eleve,
+        note.matiere,
+        note.valeur + "/20"
+      ].forEach(texte => {
+
         const cellule = document.createElement("td");
         cellule.textContent = texte;
+
         ligne.appendChild(cellule);
       });
+
+      const action = document.createElement("td");
+      const supprimer = document.createElement("button");
+
+      supprimer.textContent = "Supprimer";
+      supprimer.className = "btn";
+      supprimer.style.background = "#d9534f";
+      supprimer.style.color = "white";
+
+      supprimer.addEventListener("click", function () {
+
+        if (confirm("Voulez-vous supprimer cette note ?")) {
+
+          notes.splice(index, 1);
+
+          sauvegarderNotes();
+        }
+      });
+
+      action.appendChild(supprimer);
+      ligne.appendChild(action);
 
       listeNotes.appendChild(ligne);
     });
   }
 
-  boutonNote.addEventListener("click", function () {
-    const index = selectEleve.value;
-    const matiere = selectMatiere.value;
-    const valeur = Number(inputNote.value);
+  if (boutonNote) {
 
-    if (index === "" || inputNote.value === "" ||
-        !Number.isFinite(valeur) || valeur < 0 || valeur > 20) {
-      alert("Veuillez sélectionner un élève et saisir une note entre 0 et 20.");
-      return;
-    }
+    boutonNote.addEventListener("click", function () {
 
-    const eleve = eleves[index];
+      const index = selectEleveNote ? selectEleveNote.value : "";
+      const matiere = selectMatiere ? selectMatiere.value : "";
+      const valeurSaisie = inputNote ? inputNote.value : "";
+      const valeur = Number(valeurSaisie);
 
-    notes.push({
-      eleve: eleve.nom + " " + eleve.prenom,
-      matiere: matiere,
-      valeur: valeur
-    });
+      if (
+        index === "" ||
+        valeurSaisie === "" ||
+        !Number.isFinite(valeur) ||
+        valeur < 0 ||
+        valeur > 20
+      ) {
+        alert("Veuillez sélectionner un élève et saisir une note entre 0 et 20.");
+        return;
+      }
 
-    localStorage.setItem("mouatarif_notes", JSON.stringify(notes));
+      const eleve = eleves[index];
 
-    afficherNotes();
-    inputNote.value = "";
+      if (!eleve) {
+        alert("Élève introuvable. Veuillez actualiser la page.");
+        return;
+      }
 
-    alert("Note enregistrée avec succès !");
-  });
+      notes.push({
+        eleve: eleve.nom + " " + eleve.prenom,
+        matiere: matiere,
+        valeur: valeur
+      });
 
-  afficherListeEleves();
-  afficherNotes();
+      sauvegarderNotes();
 
-});
+      if (inputNote) inputNote.value = "";
 
-document.addEventListener("DOMContentLoaded", function () {
-
-  const selectEleve = document.getElementById("eleveRemarque");
-  const dateInput = document.getElementById("dateRemarque");
-  const typeInput = document.getElementById("typeRemarque");
-  const texteInput = document.getElementById("texteRemarque");
-  const bouton = document.getElementById("ajouterRemarque");
-  const liste = document.getElementById("listeRemarques");
-
-  if (!selectEleve || !bouton || !liste) return;
-
-  const eleves = JSON.parse(
-    localStorage.getItem("mouatarif_eleves") || "[]"
-  );
-
-  let remarques = JSON.parse(
-    localStorage.getItem("mouatarif_remarques") || "[]"
-  );
-
-  dateInput.value = new Date().toLocaleDateString("en-CA");
-
-  function chargerEleves() {
-    selectEleve.innerHTML =
-      '<option value="">Choisir un élève</option>';
-
-    eleves.forEach((eleve, index) => {
-      const option = document.createElement("option");
-      option.value = index;
-      option.textContent =
-        eleve.nom + " " + eleve.prenom + " - " + eleve.classe;
-
-      selectEleve.appendChild(option);
+      alert("Note enregistrée avec succès !");
     });
   }
 
+  // ==========================================
+  // 4. GESTION DES REMARQUES
+  // ==========================================
+
+  const selectEleveRemarque = document.getElementById("eleveRemarque");
+  const dateRemarqueInput = document.getElementById("dateRemarque");
+  const typeRemarqueInput = document.getElementById("typeRemarque");
+  const texteRemarqueInput = document.getElementById("texteRemarque");
+  const boutonRemarque = document.getElementById("ajouterRemarque");
+  const listeRemarques = document.getElementById("listeRemarques");
+
+  let remarques = lireStockage("mouatarif_remarques");
+
+  if (dateRemarqueInput) {
+    dateRemarqueInput.value = new Date().toLocaleDateString("en-CA");
+  }
+
   function afficherRemarques() {
-    liste.innerHTML = "";
+
+    if (!listeRemarques) return;
+
+    listeRemarques.innerHTML = "";
 
     remarques.forEach(remarque => {
+
       const ligne = document.createElement("tr");
 
       [
@@ -279,92 +326,85 @@ document.addEventListener("DOMContentLoaded", function () {
         remarque.type,
         remarque.texte
       ].forEach(contenu => {
+
         const cellule = document.createElement("td");
-        cellule.textContent = contenu;
+        cellule.textContent = contenu || "";
+
         ligne.appendChild(cellule);
       });
 
-      liste.appendChild(ligne);
+      listeRemarques.appendChild(ligne);
     });
   }
 
-  bouton.addEventListener("click", function () {
-    const index = selectEleve.value;
-    const date = dateInput.value;
-    const type = typeInput.value;
-    const texte = texteInput.value.trim();
+  if (boutonRemarque) {
 
-    if (index === "" || !date || !texte) {
-      alert("Veuillez remplir tous les champs.");
-      return;
-    }
+    boutonRemarque.addEventListener("click", function () {
 
-    const eleve = eleves[index];
+      const index = selectEleveRemarque ? selectEleveRemarque.value : "";
+      const date = dateRemarqueInput ? dateRemarqueInput.value : "";
+      const type = typeRemarqueInput ? typeRemarqueInput.value : "";
+      const texte = texteRemarqueInput ? texteRemarqueInput.value.trim() : "";
 
-    remarques.push({
-      date: date,
-      eleve: eleve.nom + " " + eleve.prenom,
-      type: type,
-      texte: texte
+      if (index === "" || !date || !texte) {
+        alert("Veuillez remplir les champs obligatoires.");
+        return;
+      }
+
+      const eleve = eleves[index];
+
+      if (!eleve) {
+        alert("Élève introuvable.");
+        return;
+      }
+
+      remarques.push({
+        date: date,
+        eleve: eleve.nom + " " + eleve.prenom,
+        type: type,
+        texte: texte
+      });
+
+      localStorage.setItem(
+        "mouatarif_remarques",
+        JSON.stringify(remarques)
+      );
+
+      afficherRemarques();
+
+      if (texteRemarqueInput) texteRemarqueInput.value = "";
+
+      alert("Remarque enregistrée avec succès !");
     });
+  }
 
-    localStorage.setItem(
-      "mouatarif_remarques",
-      JSON.stringify(remarques)
-    );
+  // ==========================================
+  // 5. GESTION DES ABSENCES
+  // ==========================================
 
-    afficherRemarques();
-    texteInput.value = "";
-
-    alert("Remarque enregistrée avec succès !");
-  });
-
-  chargerEleves();
-  afficherRemarques();
-
-});
-
-document.addEventListener("DOMContentLoaded", function () {
-
-  const selectEleve = document.getElementById("eleveAbsence");
-  const dateInput = document.getElementById("dateAbsence");
-  const typeInput = document.getElementById("typeAbsence");
-  const dureeInput = document.getElementById("dureeAbsence");
+  const selectEleveAbsence = document.getElementById("eleveAbsence");
+  const dateAbsenceInput = document.getElementById("dateAbsence");
+  const typeAbsenceInput = document.getElementById("typeAbsence");
+  const dureeAbsenceInput = document.getElementById("dureeAbsence");
   const justificationInput = document.getElementById("justificationAbsence");
-  const motifInput = document.getElementById("motifAbsence");
-  const bouton = document.getElementById("ajouterAbsence");
-  const liste = document.getElementById("listeAbsences");
+  const motifAbsenceInput = document.getElementById("motifAbsence");
+  const boutonAbsence = document.getElementById("ajouterAbsence");
+  const listeAbsences = document.getElementById("listeAbsences");
 
-  if (!selectEleve || !bouton || !liste) return;
+  let absences = lireStockage("mouatarif_absences");
 
-  const eleves = JSON.parse(
-    localStorage.getItem("mouatarif_eleves") || "[]"
-  );
-
-  let absences = JSON.parse(
-    localStorage.getItem("mouatarif_absences") || "[]"
-  );
-
-  dateInput.value = new Date().toLocaleDateString("en-CA");
-
-  function chargerEleves() {
-    selectEleve.innerHTML =
-      '<option value="">Choisir un élève</option>';
-
-    eleves.forEach((eleve, index) => {
-      const option = document.createElement("option");
-      option.value = index;
-      option.textContent =
-        eleve.nom + " " + eleve.prenom + " - " + eleve.classe;
-
-      selectEleve.appendChild(option);
-    });
+  if (dateAbsenceInput) {
+    dateAbsenceInput.value = new Date().toLocaleDateString("en-CA");
   }
 
   function afficherAbsences() {
-    liste.innerHTML = "";
+
+    if (!listeAbsences) return;
+
+    listeAbsences.innerHTML = "";
 
     absences.forEach(absence => {
+
       const ligne = document.createElement("tr");
 
       [
@@ -375,60 +415,78 @@ document.addEventListener("DOMContentLoaded", function () {
         absence.justification,
         absence.motif
       ].forEach(contenu => {
+
         const cellule = document.createElement("td");
-        cellule.textContent = contenu;
+        cellule.textContent = contenu || "";
+
         ligne.appendChild(cellule);
       });
 
-      liste.appendChild(ligne);
+      listeAbsences.appendChild(ligne);
     });
   }
 
-  bouton.addEventListener("click", function () {
+  if (boutonAbsence) {
 
-    const index = selectEleve.value;
-    const date = dateInput.value;
-    const type = typeInput.value;
-    const duree = Number(dureeInput.value);
-    const justification = justificationInput.value;
-    const motif = motifInput.value.trim();
+    boutonAbsence.addEventListener("click", function () {
 
-    if (
-      index === "" ||
-      !date ||
-      dureeInput.value === "" ||
-      !Number.isFinite(duree) ||
-      duree <= 0
-    ) {
-      alert("Veuillez sélectionner un élève et saisir une durée valide.");
-      return;
-    }
+      const index = selectEleveAbsence ? selectEleveAbsence.value : "";
+      const date = dateAbsenceInput ? dateAbsenceInput.value : "";
+      const type = typeAbsenceInput ? typeAbsenceInput.value : "";
+      const dureeSaisie = dureeAbsenceInput ? dureeAbsenceInput.value : "";
+      const duree = Number(dureeSaisie);
+      const justification = justificationInput ? justificationInput.value : "";
+      const motif = motifAbsenceInput ? motifAbsenceInput.value.trim() : "";
 
-    const eleve = eleves[index];
+      if (
+        index === "" ||
+        !date ||
+        dureeSaisie === "" ||
+        !Number.isFinite(duree) ||
+        duree <= 0
+      ) {
+        alert("Veuillez sélectionner un élève et saisir une durée valide.");
+        return;
+      }
 
-    absences.push({
-      date: date,
-      eleve: eleve.nom + " " + eleve.prenom,
-      type: type,
-      duree: duree,
-      justification: justification,
-      motif: motif
+      const eleve = eleves[index];
+
+      if (!eleve) {
+        alert("Élève introuvable.");
+        return;
+      }
+
+      absences.push({
+        date: date,
+        eleve: eleve.nom + " " + eleve.prenom,
+        type: type,
+        duree: duree,
+        justification: justification,
+        motif: motif
+      });
+
+      localStorage.setItem(
+        "mouatarif_absences",
+        JSON.stringify(absences)
+      );
+
+      afficherAbsences();
+
+      if (dureeAbsenceInput) dureeAbsenceInput.value = "";
+      if (motifAbsenceInput) motifAbsenceInput.value = "";
+
+      alert("Absence enregistrée avec succès !");
     });
+  }
 
-    localStorage.setItem(
-      "mouatarif_absences",
-      JSON.stringify(absences)
-    );
+  // ==========================================
+  // 6. AFFICHAGE INITIAL
+  // ==========================================
 
-    afficherAbsences();
-
-    dureeInput.value = "";
-    motifInput.value = "";
-
-    alert("Enregistrement effectué avec succès !");
-  });
-
-  chargerEleves();
+  afficherEleves();
+  actualiserListesEleves();
+  afficherNotes();
+  afficherRemarques();
   afficherAbsences();
 
 });
